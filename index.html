@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escalasoft Logistics OS v7.0 - Enterprise Control</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-light: #3b82f6;
+            --success: #15803d;
+            --danger: #b91c1c;
+            --warning: #b45309;
+            --purple: #6d28d9;
+            --bg-main: #f1f5f9;
+            --card-bg: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --border: #cbd5e1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); padding: 25px; }
+
+        .container { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+        /* HEADER */
+        header {
+            background: #0f172a; color: white; padding: 15px 25px; border-radius: 12px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        header h1 { font-size: 20px; font-weight: 700; }
+        header p { font-size: 13px; color: #94a3b8; }
+
+        /* NAVEGAÇÃO POR ABAS */
+        .tabs-nav { display: flex; gap: 10px; margin-bottom: -5px; }
+        .tab-btn {
+            padding: 12px 24px; background: #e2e8f0; border: none; border-radius: 8px 8px 0 0;
+            font-weight: 700; font-size: 13px; color: var(--text-muted); cursor: pointer;
+            transition: all 0.2s; border: 1px solid var(--border); border-bottom: none;
+        }
+        .tab-btn.active { background: var(--card-bg); color: var(--primary); border-top: 3px solid var(--primary); }
+        
+        .tab-content { display: none; flex-direction: column; gap: 20px; animation: fadeIn 0.3s ease-in-out; }
+        .tab-content.active { display: flex; }
+
+        /* ESTRUTURA DO MAPA DO ARMAZÉM */
+        .map-grid { display: grid; grid-template-columns: 200px 1fr; gap: 20px; background: white; padding: 25px; border-radius: 12px; border: 1px solid var(--border); }
+        .dock-side { background: #f8fafc; border: 2px dashed var(--primary-light); border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 15px; padding: 20px; }
+        .dock-door { width: 100%; padding: 15px; background: #3b82f6; color: white; font-weight: 700; text-align: center; border-radius: 6px; font-size: 12px; }
+        
+        .warehouse-floor { display: flex; flex-direction: column; gap: 20px; }
+        .aisle-container { border: 1px solid var(--border); border-radius: 8px; padding: 15px; background: #f8fafc; }
+        .aisle-title { font-size: 12px; font-weight: 700; color: var(--primary); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .rack-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        
+        .rack-slot { background: white; border: 2px solid #e2e8f0; border-radius: 6px; padding: 12px; text-align: center; position: relative; transition: all 0.2s; }
+        .rack-slot:hover { border-color: var(--primary-light); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .rack-address { font-size: 10px; font-weight: 700; background: #334155; color: white; padding: 2px 6px; border-radius: 4px; display: inline-block; margin-bottom: 8px; }
+        .rack-prod-name { font-size: 12px; font-weight: 700; color: var(--text-main); margin-bottom: 4px; }
+        .rack-level { font-size: 11px; color: var(--text-muted); font-style: italic; }
+
+        /* SEÇÃO: CONTROLES DE CENÁRIO */
+        .section-title { font-size: 11px; font-weight: 700; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+        .control-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        
+        .btn {
+            padding: 14px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;
+            cursor: pointer; transition: all 0.2s; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-light); }
+        .btn-warning-action { background: var(--warning); color: white; }
+        .btn-warning-action:hover { opacity: 0.9; }
+        .btn-blackfriday { background: linear-gradient(135deg, #7c3aed, #db2777); color: white; }
+        .btn-blackfriday:hover { opacity: 0.9; }
+        
+        /* PAINEL DE MONITORAMENTO DE RISCO */
+        .risk-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        .risk-card {
+            background: white; padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border);
+            font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+        }
+        .risk-card.alert-yellow { background: #fef9c3; border-color: #fef08a; color: #713f12; }
+        .risk-card.alert-red { background: #fee2e2; border-color: #fca5a5; color: #7f1d1d; }
+
+        /* PAINEL DA BLACK FRIDAY */
+        .bf-projection-panel {
+            background: linear-gradient(135deg, #faf5ff, #f3e8ff); border: 2px solid #c084fc;
+            border-radius: 12px; padding: 20px; display: none; flex-direction: column; gap: 15px;
+            box-shadow: 0 10px 15px -3px rgba(112, 26, 117, 0.1);
+        }
+        .bf-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e9d5ff; padding-bottom: 10px; }
+        
+        .bf-table { width: 100%; border-collapse: collapse; margin-top: 5px; background: white; border-radius: 8px; overflow: hidden; border: 1px solid #e9d5ff; }
+        .bf-table th, .bf-table td { padding: 10px 12px; font-size: 12px; text-align: left; }
+        .bf-table th { background: #f3e8ff; color: #6d28d9; font-weight: 700; text-transform: uppercase; font-size: 11px; }
+        .bf-table tr:not(:last-child) { border-bottom: 1px solid #f3e8ff; }
+
+        .bf-actions { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 5px; }
+        .btn-decision { padding: 8px 16px; border: none; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; text-transform: uppercase; }
+        .btn-yes { background: var(--success); color: white; }
+        .btn-yes:hover { opacity: 0.9; }
+        .btn-no { background: var(--danger); color: white; }
+        .btn-no:hover { opacity: 0.9; }
+
+        /* OS TRES SISTEMAS */
+        .systems-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .system-card {
+            background: var(--card-bg); border-radius: 12px; border: 1px solid var(--border);
+            padding: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: all 0.3s;
+        }
+        .system-card h3 { font-size: 15px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 2px solid var(--bg-main); }
+        .active-processing { border-color: var(--primary-light); box-shadow: 0 0 15px rgba(59, 130, 246, 0.3); transform: translateY(-2px); }
+
+        .data-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; border-bottom: 1px dashed #f1f5f9; }
+
+        /* LISTA DE ESTOQUE */
+        .stock-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+        .stock-item { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; padding: 6px; border-radius: 4px; }
+        .stock-green { color: var(--success); background-color: #f0fdf4; }
+        .stock-yellow { color: var(--warning); background-color: #fef9c3; }
+        .stock-red { color: var(--danger); background-color: #fee2e2; }
+
+        /* REPOSIÇÃO MANUAL */
+        .replenish-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; }
+        .replenish-box h4 { font-size: 11px; text-transform: uppercase; margin-bottom: 6px; color: var(--text-muted); }
+        .replenish-form { display: flex; flex-direction: column; gap: 6px; }
+        .replenish-form select, .replenish-form input { padding: 6px; font-size: 12px; border-radius: 4px; border: 1px solid var(--border); }
+        .btn-wms-action { background: var(--primary); color: white; padding: 8px; border: none; border-radius: 4px; font-weight: 700; font-size: 11px; cursor: pointer; text-transform: uppercase; }
+        .btn-wms-action:hover { background: var(--primary-light); }
+        .btn-wms-action:disabled { background: #cbd5e1; color: #94a3b8; cursor: not-allowed; }
+
+        /* BASE */
+        .base-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .ai-panel { background: linear-gradient(135deg, #f0fdf4, #ecfeff); border: 1px solid #bbf7d0; padding: 15px; border-radius: 12px; }
+        .ai-bubble { background: white; padding: 12px; border-radius: 8px; font-size: 13px; border-left: 4px solid var(--success); line-height: 1.5; margin-bottom: 8px; }
+        .ai-slogan { font-size: 11px; font-style: italic; color: var(--text-muted); text-align: center; margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 8px; }
+
+        .log-panel { background: #0f172a; color: #34d399; font-family: monospace; padding: 12px; border-radius: 12px; height: 150px; overflow-y: auto; font-size: 12px; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header>
+            <div>
+                <h1>NexaFlow Logistics</h1>
+                <p>Módulos Unificados: Automações Avançadas e Endereçamento de Posições (WMS)</p>
+            </div>
+            <div style="font-size: 11px; background: #334155; padding: 6px 12px; border-radius: 6px; font-weight: 600;">PROTÓTIPO DE ALTA PERFORMANCE</div>
+        </header>
+
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab('operacoes', this)">💼 Painel de Operações</button>
+            <button class="tab-btn" onclick="switchTab('mapa', this)">📍 Mapa de Endereçamento (WMS)</button>
+        </div>
+
+        <div id="tab-operacoes" class="tab-content active">
+            <div>
+                <div class="section-title">✨ Escolha o Cenário para a Apresentação</div>
+                <div class="control-grid">
+                    <button class="btn btn-primary" onclick="triggerFluxoSucesso()">🚀 Cenário 1: Venda Normal</button>
+                    <button class="btn btn-warning-action" onclick="triggerVendaMaiorQueEstoque()">⚠️ Cenário 2: Venda Maior que Estoque</button>
+                    <button class="btn btn-blackfriday" onclick="triggerBlackFriday()">🔥 Cenário 3: Picos Sazonais</button>
+                </div>
+            </div>
+
+            <div>
+                <div class="section-title">🚨 Painel de Monitoramento de Risco em Tempo Real</div>
+                <div class="risk-bar">
+                    <div class="risk-card" id="risk-estoque">⚪ Linha de Produtos: Operando em Segurança</div>
+                    <div class="risk-card" id="risk-separacao">⚪ Armazém WMS: Fila Desimpedida</div>
+                    <div class="risk-card" id="risk-entrega">⚪ Distribuição TMS: Janelas Livres</div>
+                    <div class="risk-card" id="risk-frota">⚪ Desempenho de Frotas: Excelente</div>
+                </div>
+            </div>
+
+            <div class="bf-projection-panel" id="bf-panel">
+                <div class="bf-header">
+                    <h4 style="color: var(--purple); font-weight: 700; font-size: 14px;">📊 RELATÓRIO PREDITIVO DE DEMANDA DA INTELIGÊNCIA ARTIFICIAL</h4>
+                    <span style="background: var(--purple); color: white; font-size: 10px; font-weight: bold; padding: 3px 8px; border-radius: 20px;">Análise Volumétrica Ativa</span>
+                </div>
+                <table class="bf-table">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Estoque Atual</th>
+                            <th>Demanda Estimada (Pico)</th>
+                            <th>Déficit/Necessidade</th>
+                            <th>Sugestão de Carga</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bf-table-body"></tbody>
+                </table>
+                <div class="bf-actions" id="bf-decision-box">
+                    <span style="font-size: 12px; font-weight: 600; color: var(--text-main);">Autorizar a IA a aplicar e reabastecer todos os lotes previstos automaticamente?</span>
+                    <button class="btn-decision btn-yes" onclick="aceitarPrevisaoBF()">Sim, Aplicar</button>
+                    <button class="btn-decision btn-no" onclick="recusarPrevisaoBF()">Não, Manter Atual</button>
+                </div>
+            </div>
+
+            <div class="systems-grid">
+                <div class="system-card" id="card-erp">
+                    <h3 style="color: var(--primary);">💼 ERP (Administrativo)</h3>
+                    <div class="data-row"><span>ID do Pedido:</span> <strong id="erp-id">-</strong></div>
+                    <div class="data-row"><span>Produto Mapeado:</span> <strong id="erp-produto" style="color: var(--primary);">-</strong></div>
+                    <div class="data-row"><span>Cliente Comprador:</span> <strong id="erp-cliente">-</strong></div>
+                    <div class="data-row"><span>Nota Fiscal (NF-e):</span> <strong id="erp-nf">-</strong></div>
+                    <div class="data-row"><span>Status Sistêmico:</span> <strong id="erp-status">Aguardando</strong></div>
+                </div>
+
+                <div class="system-card" id="card-wms">
+                    <h3 style="color: var(--success);">📦 WMS (Controle do Armazém)</h3>
+                    <div class="stock-list" id="wms-stock-container"></div>
+                    <div class="replenish-box">
+                        <h4>🛠️ Solicitar Reposição Manual</h4>
+                        <div class="replenish-form">
+                            <select id="rep-product-select">
+                                <option value="p1">ID: 101 - Smartphone XYZ</option>
+                                <option value="p2">ID: 102 - Fone Bluetooth</option>
+                                <option value="p3">ID: 103 - Carregador Rápido</option>
+                                <option value="p4">ID: 104 - Smartwatch Elite</option>
+                            </select>
+                            <input type="number" id="rep-qty-input" value="20" min="1">
+                            <button class="btn-wms-action" id="btn-manual-submit" onclick="executarReposicaoManual()">Disparar Lote</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="system-card" id="card-tms">
+                    <h3 style="color: var(--primary-light);">🚛 TMS (Roteirização de Entregas)</h3>
+                    <div class="data-row"><span>Transportadora Ideal:</span> <strong id="tms-carrier">-</strong></div>
+                    <div class="data-row"><span>Rota de Despacho:</span> <strong id="tms-route">-</strong></div>
+                    <div class="data-row"><span>Custo Calculado:</span> <strong id="tms-cost">-</strong></div>
+                    <div class="data-row"><span>Link de Tracking:</span> <strong id="tms-track">-</strong></div>
+                </div>
+            </div>
+
+            <div class="base-grid">
+                <div class="ai-panel">
+                    <div class="section-title" style="color: var(--success);">🤖 Assistente de IA Logística Ativa</div>
+                    <div class="ai-bubble" id="ai-text">Ecossistema operacional online. Escolha um cenário para iniciar os testes integrados.</div>
+                    <div class="ai-slogan">"Enquanto os sistemas tradicionais apenas mostram os dados, nossa plataforma analisa as informações e sugere ações para a tomada de decisão."</div>
+                </div>
+                <div>
+                    <div class="section-title">⚙️ Barramento Sincronizado de Logs</div>
+                    <div class="log-panel" id="log-box">[Core] Todos os barramentos de microsserviços integrados com sucesso.</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="tab-mapa" class="tab-content">
+            <div class="section-title">📍 Mapa de Localização Física do Estoque (Mapeamento de Picking)</div>
+            
+            <div class="map-grid">
+                <div class="dock-side">
+                    <div style="font-size: 24px;">🚛</div>
+                    <div class="section-title" style="margin: 0; color: var(--primary);">Área de Docas</div>
+                    <div class="dock-door">Doca 01 - Entrada</div>
+                    <div class="dock-door" style="background: #1e293b;">Doca 02 - Triagem</div>
+                    <div class="dock-door" style="background: #166534;">Doca 03 - Expedição</div>
+                </div>
+
+                <div class="warehouse-floor">
+                    
+                    <div class="aisle-container">
+                        <div class="aisle-title">🛣️ Corredor A - Setor de Eletrônicos Premium</div>
+                        <div class="rack-row">
+                            <div class="rack-slot">
+                                <span class="rack-address">RUA A - PRAT. 01</span>
+                                <div class="rack-prod-name">Smartphone XYZ</div>
+                                <div class="rack-level">Nível 1 (Solo)</div>
+                            </div>
+                            <div class="rack-slot">
+                                <span class="rack-address">RUA A - PRAT. 02</span>
+                                <div class="rack-prod-name">Smartwatch Elite</div>
+                                <div class="rack-level">Nível 1 (Solo)</div>
+                            </div>
+                            <div class="rack-slot" style="background: #f1f5f9; border-style: dashed;">
+                                <span class="rack-address" style="background: #94a3b8;">RUA A - PRAT. 03</span>
+                                <div class="rack-prod-name" style="color: #94a3b8;">Vago</div>
+                                <div class="rack-level">-</div>
+                            </div>
+                            <div class="rack-slot" style="background: #f1f5f9; border-style: dashed;">
+                                <span class="rack-address" style="background: #94a3b8;">RUA A - PRAT. 04</span>
+                                <div class="rack-prod-name" style="color: #94a3b8;">Vago</div>
+                                <div class="rack-level">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="aisle-container">
+                        <div class="aisle-title">🛣️ Corredor B - Setor de Acessórios</div>
+                        <div class="rack-row">
+                            <div class="rack-slot">
+                                <span class="rack-address">RUA B - PRAT. 01</span>
+                                <div class="rack-prod-name">Fone Bluetooth</div>
+                                <div class="rack-level">Nível 2 (Médio)</div>
+                            </div>
+                            <div class="rack-slot">
+                                <span class="rack-address">RUA B - PRAT. 02</span>
+                                <div class="rack-prod-name">Carregador Rápido</div>
+                                <div class="rack-level">Nível 1 (Solo)</div>
+                            </div>
+                            <div class="rack-slot" style="background: #f1f5f9; border-style: dashed;">
+                                <span class="rack-address" style="background: #94a3b8;">RUA B - PRAT. 03</span>
+                                <div class="rack-prod-name" style="color: #94a3b8;">Vago</div>
+                                <div class="rack-level">-</div>
+                            </div>
+                            <div class="rack-slot" style="background: #f1f5f9; border-style: dashed;">
+                                <span class="rack-address" style="background: #94a3b8;">RUA B - PRAT. 04</span>
+                                <div class="rack-prod-name" style="color: #94a3b8;">Vago</div>
+                                <div class="rack-level">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // BANCO DE DADOS DE PRODUTOS
+        let products = {
+            p1: { id: "101", name: "Smartphone XYZ", stock: 21, transit: false, forecastNeed: 50 },
+            p2: { id: "102", name: "Fone Bluetooth", stock: 25, transit: false, forecastNeed: 40 },
+            p3: { id: "103", name: "Carregador Rápido", stock: 22, transit: false, forecastNeed: 60 }, 
+            p4: { id: "104", name: "Smartwatch Elite", stock: 24, transit: false, forecastNeed: 45 }
+        };
+
+        // ALTERNADOR DE ABAS
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById('tab-' + tabId).classList.add('active');
+            element.classList.add('active');
+            
+            if(tabId === 'mapa') {
+                writeLog("📍 <strong>[WMS]</strong> Mapa de endereçamento físico aberto para consulta da equipe.");
+            }
+        }
+
+        function renderStock() {
+            const container = document.getElementById('wms-stock-container');
+            container.innerHTML = "";
+            for (let key in products) {
+                let prod = products[key];
+                let colorClass = "";
+                
+                if (prod.stock > 20) colorClass = "stock-green";
+                else if (prod.stock === 20) colorClass = "stock-yellow";
+                else colorClass = "stock-red";
+                
+                let statusText = prod.transit ? " ⏳ [A Caminho]" : "";
+                container.innerHTML += `
+                    <div class="stock-item ${colorClass}">
+                        <span>[ID: ${prod.id}] ${prod.name}${statusText}</span>
+                        <span>${prod.stock} un</span>
+                    </div>
+                `;
+            }
+        }
+
+        function writeLog(text) {
+            const box = document.getElementById('log-box');
+            const time = new Date().toTimeString().split(' ')[0];
+            box.innerHTML += `<div><span style="color: #64748b;">[${time}]</span> ${text}</div>`;
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function cleanVisuals() {
+            document.getElementById('card-erp').classList.remove('active-processing');
+            document.getElementById('card-wms').classList.remove('active-processing');
+            document.getElementById('card-tms').classList.remove('active-processing');
+            document.getElementById('bf-panel').style.display = 'none';
+            document.getElementById('risk-estoque').className = "risk-card";
+            document.getElementById('risk-estoque').innerText = "⚪ Linha de Produtos: Operando em Segurança";
+        }
+
+        // CENÁRIO 1: VENDA NORMAL
+        function triggerFluxoSucesso() {
+            cleanVisuals();
+            let prodTarget = products.p1; 
+            let qtdVendida = 6;
+
+            writeLog(`🧾 <strong>[E-commerce]</strong> Nova venda normal de <strong>${qtdVendida} un.</strong> de ${prodTarget.name}.`);
+            document.getElementById('card-erp').classList.add('active-processing');
+            document.getElementById('erp-id').innerText = "#9044";
+            document.getElementById('erp-produto').innerText = `${prodTarget.name} (x${qtdVendida})`;
+            document.getElementById('erp-cliente').innerText = "Carlos Andrade (SP)";
+            document.getElementById('erp-status').innerText = "Avaliando gôndolas...";
+
+            setTimeout(() => {
+                document.getElementById('card-erp').classList.remove('active-processing');
+                document.getElementById('card-wms').classList.add('active-processing');
+                
+                prodTarget.stock -= qtdVendida; 
+                renderStock();
+                writeLog(`📦 <strong>[WMS]</strong> Estoque debitado. Saldo restante: <strong>${prodTarget.stock} un.</strong>`);
+
+                if (prodTarget.stock < 20) {
+                    document.getElementById('risk-estoque').className = "risk-card alert-red";
+                    document.getElementById('risk-estoque').innerText = `🔴 Alerta: ${prodTarget.name} violou o mínimo.`;
+                    
+                    if (!prodTarget.transit) {
+                        prodTarget.transit = true;
+                        renderStock();
+                        
+                        document.getElementById('ai-text').innerHTML = `🤖 <strong>[IA - Gatilho Ativado]</strong> O estoque caiu para <strong>${prodTarget.stock} un.</strong>. Gerando reposição automática de <strong>+20 unidades</strong>. Chegada em 5s...`;
+                        
+                        setTimeout(() => {
+                            prodTarget.stock += 20; 
+                            prodTarget.transit = false;
+                            renderStock();
+                            writeLog(`✅ <strong>[REPOSIÇÃO AUTOMÁTICA]</strong> Lote de <strong>+20 unidades</strong> de ${prodTarget.name} guardado com sucesso!`);
+                            document.getElementById('ai-text').innerHTML = `✅ <strong>[Sincronizado]</strong> Nível reestabelecido. Novo saldo: ${prodTarget.stock} un.`;
+                        }, 5000);
+                    }
+                }
+            }, 1200);
+
+            setTimeout(() => {
+                document.getElementById('card-wms').classList.remove('active-processing');
+                document.getElementById('card-erp').classList.add('active-processing');
+                document.getElementById('erp-nf').innerText = "NF-9044-SP";
+                document.getElementById('erp-status').innerText = "Faturado";
+            }, 2400);
+
+            setTimeout(() => {
+                document.getElementById('card-erp').classList.remove('active-processing');
+                document.getElementById('card-tms').classList.add('active-processing');
+                document.getElementById('tms-carrier').innerText = "Express Federal Log";
+                document.getElementById('tms-route').innerText = "Rota Sul Expressa";
+                document.getElementById('tms-cost').innerText = "R$ 14,80";
+                document.getElementById('tms-track').innerText = "Link Ativo";
+            }, 3600);
+
+            setTimeout(() => document.getElementById('card-tms').classList.remove('active-processing'), 4600);
+        }
+
+        // CENÁRIO 2: VENDA MAIOR QUE ESTOQUE
+        function triggerVendaMaiorQueEstoque() {
+            cleanVisuals();
+            let prodTarget = products.p4; 
+            let qtdDesejada = 30; 
+
+            writeLog(`🧾 <strong>[E-commerce]</strong> Tentativa de compra de <strong>${qtdDesejada} un.</strong> de ${prodTarget.name}.`);
+            document.getElementById('card-erp').classList.add('active-processing');
+            document.getElementById('erp-id').innerText = "#9500";
+            document.getElementById('erp-produto').innerText = `${prodTarget.name} (x${qtdDesejada})`;
+            document.getElementById('erp-status').innerText = "Avaliando viabilidade...";
+
+            setTimeout(() => {
+                document.getElementById('card-erp').classList.remove('active-processing');
+                document.getElementById('card-wms').classList.add('active-processing');
+                writeLog(`⚠️ <strong>[WMS]</strong> Saldo insuficiente (${prodTarget.stock} un.). Disparando reposição imediata para evitar quebra.`);
+                
+                if (!prodTarget.transit) {
+                    prodTarget.transit = true;
+                    renderStock();
+                    
+                    document.getElementById('ai-text').innerHTML = `🤖 <strong>[IA]</strong> Solicitando lote emergencial de <strong>+20 unidades</strong> de ${prodTarget.name} para cumprir o pedido. Chegada em 5s...`;
+                    
+                    setTimeout(() => {
+                        prodTarget.stock += 20; 
+                        prodTarget.transit = false;
+                        prodTarget.stock -= qtdDesejada; 
+                        renderStock();
+                        
+                        writeLog(`✅ <strong>[WMS]</strong> Lote recebido. Venda de ${qtdDesejada} un. processada. Restante: <strong>${prodTarget.stock} un.</strong>`);
+                        document.getElementById('ai-text').innerHTML = `✅ <strong>[Venda Salva]</strong> Reposição de emergência abasteceu a tempo. Venda autorizada!`;
+                        
+                        document.getElementById('card-wms').classList.remove('active-processing');
+                        document.getElementById('card-erp').classList.add('active-processing');
+                        document.getElementById('erp-nf').innerText = "NF-9500-RJ";
+                        document.getElementById('erp-status').innerText = "Despachado pós-abastecimento";
+                    }, 5000);
+                }
+            }, 1200);
+        }
+
+        // CENÁRIO 3: PICOS SAZONAIS
+        function triggerBlackFriday() {
+            cleanVisuals();
+            writeLog("🔥 <strong>[Módulo Preditivo]</strong> Calculando matriz de demanda antecipada para picos sazonais.");
+            
+            const tableBody = document.getElementById('bf-table-body');
+            tableBody.innerHTML = "";
+
+            for (let key in products) {
+                let prod = products[key];
+                let deficit = prod.forecastNeed - prod.stock;
+                tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${prod.name}</strong></td>
+                        <td>${prod.stock} un</td>
+                        <td style="color: var(--purple); font-weight:700;">${prod.forecastNeed} un</td>
+                        <td style="color: var(--danger); font-weight:600;">-${deficit} un</td>
+                        <td><span style="background: #fdf2f8; color: #db2777; padding: 2px 6px; border-radius:4px; font-weight:700;">+${deficit} un</span></td>
+                    </tr>
+                `;
+            }
+
+            document.getElementById('bf-panel').style.display = 'flex';
+            document.getElementById('ai-text').innerHTML = `🔮 <strong>[IA Previsão]</strong> Matriz sazonal de risco gerada. Recomendações prontas. <strong>Aguardando aprovação do painel acima...</strong>`;
+        }
+
+        function aceitarPrevisaoBF() {
+            const buttons = document.querySelectorAll('.btn-decision');
+            buttons.forEach(b => b.disabled = true);
+
+            writeLog("⚙️ <strong>[Automação]</strong> Gestor aceitou as recomendações. Disparando ordens de compra em massa.");
+            document.getElementById('ai-text').innerHTML = `⏳ <strong>[Módulo Sazonal]</strong> Abastecendo todos os produtos simultaneamente em 5 segundos...`;
+
+            for (let key in products) { products[key].transit = true; }
+            renderStock();
+
+            setTimeout(() => {
+                for (let key in products) {
+                    let prod = products[key];
+                    let deficit = prod.forecastNeed - prod.stock;
+                    prod.stock += deficit; 
+                    prod.transit = false;
+                }
+                renderStock();
+                buttons.forEach(b => b.disabled = false);
+                document.getElementById('bf-panel').style.display = 'none'; 
+                
+                writeLog("✅ <strong>[PICOS SAZONAIS - OPERAÇÃO CONCLUÍDA]</strong> Todos os estoques elevados com base na IA!");
+                document.getElementById('ai-text').innerHTML = `🚀 <strong>[Sucesso Absoluto]</strong> CD abastecido para suportar a sazonalidade!`;
+            }, 5000);
+        }
+
+        function recusarPrevisaoBF() {
+            writeLog("❌ <strong>[Módulo Preditivo]</strong> Sugestão sazonal recusada. Níveis mantidos.");
+            document.getElementById('ai-text').innerHTML = `⚠️ <strong>[Aviso]</strong> Planejamento cancelado. Níveis mantidos por decisão do gestor.`;
+            document.getElementById('bf-panel').style.display = 'none';
+        }
+
+        // REPOSIÇÃO MANUAL
+        function executarReposicaoManual() {
+            const selectedKey = document.getElementById('rep-product-select').value;
+            const qtyInput = parseInt(document.getElementById('rep-qty-input').value);
+            
+            if (isNaN(qtyInput) || qtyInput <= 0) {
+                alert("Informe uma quantidade válida!");
+                return;
+            }
+
+            let prodTarget = products[selectedKey];
+
+            if (prodTarget.transit) {
+                alert("Este item já possui um carregamento a caminho.");
+                return;
+            }
+
+            prodTarget.transit = true;
+            renderStock();
+
+            const btn = document.getElementById('btn-manual-submit');
+            btn.disabled = true;
+
+            writeLog(`🛠️ <strong>[WMS]</strong> Solicitação manual de +${qtyInput} un. para ${prodTarget.name}.`);
+            document.getElementById('ai-text').innerHTML = `⏳ <strong>[Manual]</strong> Carregamento de <strong>${prodTarget.name}</strong> a caminho. Chegada física em 5 segundos...`;
+
+            setTimeout(() => {
+                prodTarget.stock += qtyInput;
+                prodTarget.transit = false;
+                btn.disabled = false;
+                renderStock();
+                
+                writeLog(`✅ <strong>[WMS]</strong> Reposição manual de +${qtyInput} un. para <strong>${prodTarget.name}</strong> concluída.`);
+                document.getElementById('ai-text').innerHTML = `👍 <strong>[Manual]</strong> Estoque atualizado para ${prodTarget.stock} unidades.`;
+            }, 5000);
+        }
+
+        // RENDER INICIAL
+        renderStock();
+    </script>
+</body>
+</html>
